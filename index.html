@@ -385,6 +385,7 @@ header nav a.gal-link.gal-link{display:inline-flex}
 .gc-main{border-color:var(--cy);box-shadow:-6px 6px 0 var(--cy)}
 .gc-main b{color:var(--cy);font-size:clamp(2.6rem,7vw,4.6rem)}
 .gal-date{margin:0 0 6px;color:#fff;font-size:clamp(1.1rem,2vw,1.4rem);font-weight:500}
+.gal-count[hidden],.gal-cd[hidden],.gal-date[hidden],#galgrid[hidden]{display:none!important}
 .gal-cd{display:inline-block;margin-left:2px;padding:3px 9px;border-radius:999px;background:var(--cy);color:#000;font-size:.78rem;font-weight:800}
 @media(max-width:560px){header .gal-link .gal-cd{display:none}}
 #lb{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:56px 12px}
@@ -653,8 +654,10 @@ var io=new IntersectionObserver(function(es){if(es[0].isIntersecting){on();io.di
 (function(){var grid=document.getElementById("galgrid"),msg=document.getElementById("galmsg"),lb=document.getElementById("lb");if(!grid)return;
 var FOLDER="galeria-down-tepoz",OWNER="",REPO="",EXT=/\.(jpe?g|png|webp|gif|avif)$/i,list=[],cur=0;
 function repoInfo(){if(OWNER&&REPO)return{o:OWNER,r:REPO};var m=location.hostname.match(/^([^.]+)\.github\.io$/);if(!m)return null;var seg=location.pathname.split("/")[1];var r=(seg&&!/\.html?$/.test(seg))?seg:m[1]+".github.io";return{o:m[1],r:r}}
-function path(n){return FOLDER+"/"+encodeURIComponent(n)}
-function fromApi(){var i=repoInfo();if(!i)return Promise.reject();return fetch("https://api.github.com/repos/"+i.o+"/"+i.r+"/contents/"+FOLDER).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){return a.filter(function(f){return f.type==="file"&&EXT.test(f.name)}).map(function(f){return f.name})})}
+var BASE=FOLDER;
+function path(n){return BASE+"/"+encodeURI(n)}
+function listDir(i,dir){return fetch("https://api.github.com/repos/"+i.o+"/"+i.r+"/contents/"+dir).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){var im=a.filter(function(f){return f.type==="file"&&EXT.test(f.name)});if(im.length){BASE=dir;return im.map(function(f){return f.name})}var d=a.filter(function(f){return f.type==="dir"})[0];if(d&&dir.split("/").length<3)return listDir(i,dir+"/"+d.name);return[]})}
+function fromApi(){var i=repoInfo();if(!i)return Promise.reject();return listDir(i,FOLDER)}
 function fromJson(){return fetch(FOLDER+"/fotos.json").then(function(r){if(!r.ok)throw 0;return r.json()})}
 function show(names){names.sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true})});list=names.map(path);
 if(!list.length){msg.textContent="Espera tu foto: en cuanto estén listas aparecerán aquí.";return}
